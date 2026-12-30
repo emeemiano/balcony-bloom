@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Balcony Bloom — Plant Care & Watering Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .tab-btn.active { background-color: #15803d; color: #ffffff; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-emerald-50/60 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header & Single-Row Navigation -->
+  <header class="bg-white border-b border-emerald-100 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🌿</span>
+          <div>
+            <h1 class="text-lg font-bold text-emerald-900 leading-tight">Balcony Bloom</h1>
+            <p class="text-[11px] text-emerald-600 font-medium">Balcony Garden Care & Reminders</p>
+          </div>
+        </div>
+        <span id="adminBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium sm:hidden">Read-Only</span>
+      </div>
+
+      <!-- Navigation Bar: Tabs + Inline Padlock Icon -->
+      <nav class="flex items-center flex-nowrap overflow-x-auto hide-scrollbar gap-1.5 w-full sm:w-auto">
+        <button data-tab="monitor" class="tab-btn active whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-100">
+          Monitor
+        </button>
+        <button data-tab="guide" class="tab-btn whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 transition hover:bg-emerald-100">
+          Care Guide
+        </button>
+        <button data-tab="quiz" class="tab-btn whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 transition hover:bg-emerald-100">
+          Quiz
+        </button>
+        <button data-tab="alerts" class="tab-btn whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 transition hover:bg-emerald-100">
+          Alerts
+        </button>
+        <button
+          id="adminToggleBtn"
+          type="button"
+          title="Unlock Admin Mode"
+          aria-label="Unlock Admin Mode"
+          class="shrink-0 w-9 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-base transition"
+        >
+          🔒
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 py-5 flex-1 w-full">
+
+    <!-- TAB 1: WATERING MONITOR -->
+    <section id="tab-monitor" class="tab-panel space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-emerald-950">Watering Monitor</h2>
+          <p class="text-xs text-slate-500">Day offset: <span id="simDayLabel" class="font-semibold text-emerald-700">Today</span></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="simNextDayBtn" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">
+            +1 Simulate Next Day
+          </button>
+          <button id="addPlantBtnMonitor" class="admin-only hidden px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+            + Add Plant
+          </button>
+          <button id="resetDefaultsBtn" class="admin-only hidden px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
+            ↺ Defaults
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Filters -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button data-filter="all" class="filter-btn px-3 py-1 rounded-full bg-emerald-700 text-white font-medium">All</button>
+        <button data-filter="due" class="filter-btn px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 font-medium hover:bg-slate-50">Due / Today</button>
+        <button data-filter="ok" class="filter-btn px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 font-medium hover:bg-slate-50">Healthy</button>
+      </div>
+
+      <!-- 3-Column Plant Grid -->
+      <div id="plants-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 2: CARE & INFO GUIDE -->
+    <section id="tab-guide" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-emerald-950">Plant Care & Info Guide</h2>
+          <p class="text-xs text-slate-500">Sunlight, soil, placement, and care tips for your balcony.</p>
+        </div>
+        <button id="addPlantBtnGuide" class="admin-only hidden px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+          + Add Plant
+        </button>
+      </div>
+
+      <input
+        id="guideSearch"
+        type="text"
+        placeholder="Search plants, sunlight, or care tips..."
+        class="w-full px-3.5 py-2 rounded-xl border border-emerald-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+      />
+
+      <div id="guide-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: INTERACTIVE Q&A QUIZ -->
+    <section id="tab-quiz" class="tab-panel hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-emerald-950">Balcony Plant Quiz</h2>
+          <p class="text-xs text-slate-500">Test how well you know your balcony lineup!</p>
+        </div>
+        <span id="quizScore" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Score: 0 / 0</span>
+      </div>
+
+      <div id="quizCard" class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm space-y-4">
+        <p id="quizProgress" class="text-xs font-semibold text-emerald-600 uppercase tracking-wide"></p>
+        <h3 id="quizQuestion" class="text-base sm:text-lg font-bold text-slate-800"></h3>
+        <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <div id="quizFeedback" class="hidden rounded-xl p-3 text-sm"></div>
+        <div class="flex justify-end gap-2">
+          <button id="quizRestartBtn" class="hidden px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-semibold">Restart Quiz</button>
+          <button id="quizNextBtn" class="hidden px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold">Next Question →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ALERTS & WHATSAPP REMINDERS -->
+    <section id="tab-alerts" class="tab-panel hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-emerald-950">Alerts & WhatsApp Reminders</h2>
+        <p class="text-xs text-slate-500">100% free browser alerts and one-click WhatsApp (`wa.me`) reminders.</p>
+      </div>
+
+      <!-- 1. Browser Notifications -->
+      <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm space-y-2.5">
+        <h3 class="font-bold text-emerald-900 text-sm">1. Browser Pop-up Notifications</h3>
+        <p class="text-xs text-slate-600">Enable notifications to get a reminder when you open this page and plants need water.</p>
+        <div class="flex flex-wrap gap-2">
+          <button id="enableNotifyBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Enable Notifications</button>
+          <button id="testNotifyBtn" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Test Alert Now</button>
+        </div>
+        <p id="notifyStatus" class="text-[11px] text-slate-500"></p>
+      </div>
+
+      <!-- 2. Saved Mobile Numbers -->
+      <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm space-y-3">
+        <h3 class="font-bold text-emerald-900 text-sm">2. Saved Mobile Numbers (WhatsApp)</h3>
+        <p class="text-xs text-slate-600">Enter country code + number using <strong>digits only</strong> (no +, spaces, or dashes). Example: <code>85291234567</code></p>
+        <div class="flex gap-2">
+          <input id="phoneInput" type="tel" placeholder="e.g. 85291234567" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button id="addPhoneBtn" class="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Add Number</button>
+        </div>
+        <ul id="phoneList" class="space-y-2"></ul>
+      </div>
+
+      <!-- 3. Live Message Preview -->
+      <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm space-y-2">
+        <h3 class="font-bold text-emerald-900 text-sm">3. Live Reminder Message Preview</h3>
+        <pre id="messagePreview" class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs text-slate-700 whitespace-pre-wrap font-sans"></pre>
+      </div>
+
+      <!-- 4. Admin Security Settings (Visible Only When Unlocked) -->
+      <div class="admin-only hidden bg-white rounded-2xl p-4 border border-amber-200 shadow-sm space-y-3">
+        <h3 class="font-bold text-amber-900 text-sm">4. Admin Security Settings</h3>
+        <p class="text-xs text-slate-600">Change the admin password saved in this browser's storage.</p>
+        <div class="flex gap-2">
+          <input id="newAdminPassInput" type="password" placeholder="New admin password" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button id="saveAdminPassBtn" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Update</button>
+        </div>
+        <p id="passUpdateMsg" class="text-[11px] font-medium text-emerald-700"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADMIN PASSWORD MODAL -->
+  <div id="adminModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-800">🔓 Unlock Admin Mode</h3>
+        <button id="closeAdminModal" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Enter your admin password to add, edit, or delete plants.</p>
+      <div class="relative">
+        <input id="adminPasswordInput" type="password" placeholder="Enter password" class="w-full px-3 py-2 pr-14 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button id="togglePassVis" type="button" class="absolute right-2.5 top-2 text-xs text-slate-500 hover:text-slate-700">Show</button>
+      </div>
+      <p id="adminError" class="text-xs text-red-600 hidden">Incorrect password. Please try again.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelAdminBtn" class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+        <button id="submitAdminBtn" class="

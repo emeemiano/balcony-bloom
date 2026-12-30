@@ -235,4 +235,520 @@
           <input id="fSun" required type="text" placeholder="e.g. Full sun (6+ hrs)" class="w-full px-3 py-1.5 rounded-lg border border-slate-200" />
         </div>
         <div>
-          <label class="block text-xs font
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Soil Type</label>
+          <input id="fSoil" required type="text" placeholder="e.g. Well-draining potting mix" class="w-full px-3 py-1.5 rounded-lg border border-slate-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Care Tips</label>
+          <textarea id="fTips" required rows="3" class="w-full px-3 py-1.5 rounded-lg border border-slate-200"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <div id="deleteWrap" class="hidden">
+            <button id="deletePlantBtn" type="button" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">🗑️ Delete</button>
+            <span id="confirmDeleteWrap" class="hidden items-center gap-1.5">
+              <button id="confirmDeleteYes" type="button" class="px-2.5 py-1 rounded bg-red-600 text-white text-xs font-semibold">Confirm</button>
+              <button id="confirmDeleteNo" type="button" class="px-2.5 py-1 rounded bg-slate-200 text-slate-700 text-xs font-semibold">No</button>
+            </span>
+          </div>
+          <div class="flex gap-2 ml-auto">
+            <button id="cancelPlantBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Save Plant</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center text-[11px] text-slate-400 py-4">
+    Balcony Bloom • Saved locally in your browser
+  </footer>
+
+  <script>
+    // ============================================================
+    // 1. CONFIGURATION & DEFAULT DATA (Adjustable Variables)
+    // ============================================================
+    const DEFAULT_ADMIN_PASSWORD = 'plants'; // Change this anytime
+    const STORAGE_KEYS = {
+      plants: 'balconyBloomPlants_v1',
+      phones: 'balconyBloomNumbers',
+      password: 'balconyBloomAdminPass',
+      sessionAdmin: 'balconyBloomAdminUnlocked'
+    };
+
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    let simulatedOffsetDays = 0;
+    let currentFilter = 'all';
+
+    function defaultPlants() {
+      const now = Date.now();
+      return [
+        { id: 'strawberry', name: 'Potted Strawberry', emoji: '🍓', category: 'Fruit', interval: 2, sun: 'Full sun (6–8 hrs)', soil: 'Rich, well-draining mix', tips: 'Water at the soil base to avoid wet leaves and rot. Feed every 2 weeks while fruiting.', lastWatered: now - DAY_MS },
+        { id: 'tomato', name: 'Cherry Tomato', emoji: '🍅', category: 'Fruit', interval: 1, sun: 'Full sun (6–8 hrs)', soil: 'Nutrient-rich potting soil', tips: 'Keep soil evenly moist and use a stake or cage for support as it grows.', lastWatered: now - DAY_MS },
+        { id: 'lemongrass', name: 'Lemon Grass', emoji: '🌾', category: 'Herb', interval: 2, sun: 'Full sun', soil: 'Moist, well-draining soil', tips: 'Loves warmth and regular watering. Harvest outer stalks near the base.', lastWatered: now },
+        { id: 'dill', name: 'Dill', emoji: '🌿', category: 'Herb', interval: 2, sun: 'Full sun to partial shade', soil: 'Light, well-draining soil', tips: 'Keep lightly moist and pinch flowers if you want more leafy harvests.', lastWatered: now - DAY_MS },
+        { id: 'pandan', name: 'Pandan Leaf', emoji: '🪴', category: 'Herb', interval: 2, sun: 'Bright indirect / partial shade', soil: 'Loamy, moist soil', tips: 'Enjoys humidity; avoid harsh midday sun on young leaves.', lastWatered: now },
+        { id: 'mint', name: 'Mint', emoji: '🍃', category: 'Herb', interval: 2, sun: 'Partial shade to morning sun', soil: 'Moist, rich potting mix', tips: 'Keep in its own pot so runners do not take over other herbs.', lastWatered: now - DAY_MS * 2 },
+        { id: 'parsley', name: 'Parsley', emoji: '☘️', category: 'Herb', interval: 2, sun: 'Full sun to partial shade', soil: 'Well-draining, fertile soil', tips: 'Snip outer stems first to encourage continuous new center growth.', lastWatered: now },
+        { id: 'thyme', name: 'Thyme', emoji: '🌱', category: 'Herb', interval: 4, sun: 'Full sun (6+ hrs)', soil: 'Sandy, fast-draining mix', tips: 'Prefers drying out between waterings—avoid overwatering.', lastWatered: now - DAY_MS * 2 },
+        { id: 'basil', name: 'Basil', emoji: '🌿', category: 'Herb', interval: 2, sun: 'Full sun (6+ hrs)', soil: 'Moist, well-draining soil', tips: 'Pinch flower buds and top leaf pairs to keep the plant bushy.', lastWatered: now - DAY_MS },
+        { id: 'rosemary', name: 'Rosemary', emoji: '🌲', category: 'Herb', interval: 5, sun: 'Full sun (6–8 hrs)', soil: 'Gritty, fast-draining mix', tips: 'Mediterranean herb that hates soggy roots. Wait until soil is dry.', lastWatered: now - DAY_MS * 3 },
+        { id: 'chilli', name: 'Chilli Pepper', emoji: '🌶️', category: 'Vegetable', interval: 2, sun: 'Full sun (6–8 hrs)', soil: 'Well-draining fertile mix', tips: 'Water when top inch of soil feels dry. Slightly less water boosts heat.', lastWatered: now - DAY_MS }
+      ];
+    }
+
+    const quizQuestions = [
+      { q: 'Which herb should be kept in its own pot so it does not take over?', options: ['Mint', 'Rosemary', 'Dill', 'Pandan Leaf'], a: 0, exp: 'Mint spreads aggressively via underground runners.' },
+      { q: 'Which two Mediterranean herbs prefer soil to dry out between waterings?', options: ['Basil & Mint', 'Rosemary & Thyme', 'Strawberry & Tomato', 'Pandan & Lemon Grass'], a: 1, exp: 'Rosemary and Thyme thrive in drier, fast-draining soil.' },
+      { q: 'How should you water Potted Strawberries to prevent disease?', options: ['Spray the leaves daily', 'Water directly at the soil base', 'Submerge the whole pot', 'Never water during fruiting'], a: 1, exp: 'Keeping strawberry leaves dry helps prevent fungal rot.' },
+      { q: 'Which plant benefits most from pinching off its flower buds?', options: ['Cherry Tomato', 'Chilli Pepper', 'Basil', 'Lemon Grass'], a: 2, exp: 'Pinching basil flowers keeps the plant producing tender, flavorful leaves.' },
+      { q: 'Which plant prefers bright indirect light or partial shade over harsh midday sun?', options: ['Pandan Leaf', 'Rosemary', 'Thyme', 'Chilli Pepper'], a: 0, exp: 'Pandan thrives in humid, slightly shaded tropical conditions.' }
+    ];
+
+    // ============================================================
+    // 2. STATE & STORAGE HELPERS
+    // ============================================================
+    let plants = loadPlants();
+    let savedNumbers = loadPhones();
+    let isAdmin = sessionStorage.getItem(STORAGE_KEYS.sessionAdmin) === 'true';
+
+    function loadPlants() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.plants);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return defaultPlants();
+    }
+
+    function loadPhones() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.phones);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function savePlants() {
+      localStorage.setItem(STORAGE_KEYS.plants, JSON.stringify(plants));
+    }
+
+    function getAdminPassword() {
+      return localStorage.getItem(STORAGE_KEYS.password) || DEFAULT_ADMIN_PASSWORD;
+    }
+
+    function getDaysLeft(plant) {
+      const effectiveNow = Date.now() + simulatedOffsetDays * DAY_MS;
+      const daysPassed = Math.floor((effectiveNow - plant.lastWatered) / DAY_MS);
+      return plant.interval - daysPassed;
+    }
+
+    function getStatusInfo(daysLeft) {
+      if (daysLeft < 0) return { label: 'Due Now', cls: 'bg-red-100 text-red-700', group: 'due' };
+      if (daysLeft === 0) return { label: 'Water Today', cls: 'bg-amber-100 text-amber-800', group: 'due' };
+      return { label: `In ${daysLeft}d`, cls: 'bg-emerald-100 text-emerald-700', group: 'ok' };
+    }
+
+    // ============================================================
+    // 3. RENDER FUNCTIONS
+    // ============================================================
+    function renderAll() {
+      updateAdminUI();
+      renderDashboard();
+      renderGuide();
+      renderAlerts();
+    }
+
+    function updateAdminUI() {
+      const btn = document.getElementById('adminToggleBtn');
+      const badge = document.getElementById('adminBadge');
+      btn.textContent = isAdmin ? '🔓' : '🔒';
+      btn.title = isAdmin ? 'Admin Unlocked (Click to Lock)' : 'Unlock Admin Mode';
+      btn.setAttribute('aria-label', btn.title);
+      btn.className = isAdmin
+        ? 'shrink-0 w-9 h-8 flex items-center justify-center rounded-lg border border-amber-300 bg-amber-100 text-base transition'
+        : 'shrink-0 w-9 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-base transition';
+      badge.textContent = isAdmin ? 'Admin' : 'Read-Only';
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+    }
+
+    function renderDashboard() {
+      const grid = document.getElementById('plants-grid');
+      document.getElementById('simDayLabel').textContent = simulatedOffsetDays === 0 ? 'Today' : `Today +${simulatedOffsetDays} day(s)`;
+
+      const filtered = plants.filter(p => {
+        const st = getStatusInfo(getDaysLeft(p));
+        if (currentFilter === 'due') return st.group === 'due';
+        if (currentFilter === 'ok') return st.group === 'ok';
+        return true;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p class="col-span-full text-center text-sm text-slate-500 py-8">No plants match this filter.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const daysLeft = getDaysLeft(p);
+        const st = getStatusInfo(daysLeft);
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-emerald-100 shadow-sm flex flex-col justify-between gap-2.5">
+            <div class="flex items-start justify-between gap-1.5">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xl shrink-0">${p.emoji}</span>
+                  <h3 class="font-bold text-slate-800 text-sm truncate">${p.name}</h3>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate">Every ${p.interval}d • ${p.category || 'Plant'}</p>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${st.cls}">${st.label}</span>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button onclick="markWatered('${p.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                💧 Watered
+              </button>
+              ${isAdmin ? `<button onclick="openEditModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" title="Edit Plant">✏️</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGuide() {
+      const q = document.getElementById('guideSearch').value.toLowerCase();
+      const grid = document.getElementById('guide-grid');
+      const list = plants.filter(p =>
+        [p.name, p.sun, p.soil, p.tips, p.category].join(' ').toLowerCase().includes(q)
+      );
+
+      grid.innerHTML = list.map(p => `
+        <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-emerald-950 text-sm">${p.emoji} ${p.name}</h3>
+            ${isAdmin ? `<button onclick="openEditModal('${p.id}')" class="text-xs px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">✏️ Edit</button>` : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Every ${p.interval}d</span>`}
+          </div>
+          <p class="text-xs text-slate-600"><strong>Sunlight:</strong> ${p.sun}</p>
+          <p class="text-xs text-slate-600"><strong>Soil:</strong> ${p.soil}</p>
+          <p class="text-xs text-slate-600"><strong>Care Tips:</strong> ${p.tips}</p>
+        </div>
+      `).join('');
+    }
+
+    function buildReminderMessage() {
+      const due = plants.filter(p => getDaysLeft(p) <= 0);
+      if (!due.length) {
+        return '🌿 Balcony Bloom Update: All your plants are happy and watered for today!';
+      }
+      const lines = due.map(p => `• ${p.emoji} ${p.name} (${getStatusInfo(getDaysLeft(p)).label})`);
+      return `🌿 Balcony Bloom Watering Reminder:\n\n${lines.join('\n')}\n\nHappy gardening!`;
+    }
+
+    function buildWhatsAppLink(phone, text) {
+      const cleanNumber = phone.replace(/[^0-9]/g, '');
+      return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(text)}`;
+    }
+
+    function renderAlerts() {
+      const msg = buildReminderMessage();
+      document.getElementById('messagePreview').textContent = msg;
+
+      const list = document.getElementById('phoneList');
+      if (!savedNumbers.length) {
+        list.innerHTML = `<li class="text-xs text-slate-400">No numbers saved yet.</li>`;
+        return;
+      }
+
+      list.innerHTML = savedNumbers.map(num => `
+        <li class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <span class="text-sm font-medium text-slate-700">+${num}</span>
+          <div class="flex items-center gap-2">
+            <a href="${buildWhatsAppLink(num, msg)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold">
+              Send via WhatsApp
+            </a>
+            <button onclick="removePhone('${num}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Remove</button>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    // ============================================================
+    // 4. ACTIONS & EVENT HANDLERS
+    // ============================================================
+    window.markWatered = function(id) {
+      const plant = plants.find(p => p.id === id);
+      if (plant) {
+        plant.lastWatered = Date.now() + simulatedOffsetDays * DAY_MS;
+        savePlants();
+        renderAll();
+      }
+    };
+
+    window.removePhone = function(num) {
+      savedNumbers = savedNumbers.filter(n => n !== num);
+      localStorage.setItem(STORAGE_KEYS.phones, JSON.stringify(savedNumbers));
+      renderAlerts();
+    };
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+      });
+    });
+
+    // Filters & Simulate Day
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 font-medium hover:bg-slate-50';
+        });
+        btn.className = 'filter-btn px-3 py-1 rounded-full bg-emerald-700 text-white font-medium';
+        renderDashboard();
+      });
+    });
+
+    document.getElementById('simNextDayBtn').addEventListener('click', () => {
+      simulatedOffsetDays += 1;
+      renderAll();
+    });
+
+    document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+      plants = defaultPlants();
+      simulatedOffsetDays = 0;
+      savePlants();
+      renderAll();
+    });
+
+    document.getElementById('guideSearch').addEventListener('input', renderGuide);
+
+    // Phone Alerts
+    document.getElementById('addPhoneBtn').addEventListener('click', () => {
+      const clean = document.getElementById('phoneInput').value.replace(/[^0-9]/g, '');
+      if (clean && !savedNumbers.includes(clean)) {
+        savedNumbers.push(clean);
+        localStorage.setItem(STORAGE_KEYS.phones, JSON.stringify(savedNumbers));
+        document.getElementById('phoneInput').value = '';
+        renderAlerts();
+      }
+    });
+
+    document.getElementById('enableNotifyBtn').addEventListener('click', async () => {
+      const status = document.getElementById('notifyStatus');
+      if (!('Notification' in window)) {
+        status.textContent = 'Browser notifications are not supported on this device.';
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      status.textContent = `Notification permission: ${perm}`;
+    });
+
+    document.getElementById('testNotifyBtn').addEventListener('click', () => {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Balcony Bloom', { body: buildReminderMessage() });
+      } else {
+        document.getElementById('notifyStatus').textContent = 'Click "Enable Notifications" first and allow permission.';
+      }
+    });
+
+    // Admin Modal
+    const adminModal = document.getElementById('adminModal');
+    document.getElementById('adminToggleBtn').addEventListener('click', () => {
+      if (isAdmin) {
+        isAdmin = false;
+        sessionStorage.removeItem(STORAGE_KEYS.sessionAdmin);
+        renderAll();
+      } else {
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('adminError').classList.add('hidden');
+        adminModal.classList.remove('hidden');
+        adminModal.classList.add('flex');
+      }
+    });
+
+    function closeAdminModal() {
+      adminModal.classList.add('hidden');
+      adminModal.classList.remove('flex');
+    }
+    document.getElementById('closeAdminModal').addEventListener('click', closeAdminModal);
+    document.getElementById('cancelAdminBtn').addEventListener('click', closeAdminModal);
+    document.getElementById('togglePassVis').addEventListener('click', (e) => {
+      const inp = document.getElementById('adminPasswordInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      e.target.textContent = inp.type === 'password' ? 'Show' : 'Hide';
+    });
+    document.getElementById('submitAdminBtn').addEventListener('click', () => {
+      const entered = document.getElementById('adminPasswordInput').value;
+      if (entered === getAdminPassword()) {
+        isAdmin = true;
+        sessionStorage.setItem(STORAGE_KEYS.sessionAdmin, 'true');
+        closeAdminModal();
+        renderAll();
+      } else {
+        document.getElementById('adminError').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('saveAdminPassBtn').addEventListener('click', () => {
+      const val = document.getElementById('newAdminPassInput').value.trim();
+      if (val) {
+        localStorage.setItem(STORAGE_KEYS.password, val);
+        document.getElementById('newAdminPassInput').value = '';
+        document.getElementById('passUpdateMsg').textContent = 'Admin password updated!';
+      }
+    });
+
+    // Add / Edit Plant Modal
+    const plantModal = document.getElementById('plantModal');
+    function openAddModal() {
+      document.getElementById('plantModalTitle').textContent = 'Add New Plant';
+      document.getElementById('editPlantId').value = '';
+      document.getElementById('fName').value = '';
+      document.getElementById('fEmoji').value = '🌱';
+      document.getElementById('fInterval').value = 2;
+      document.getElementById('fCategory').value = 'Herb';
+      document.getElementById('fSun').value = '';
+      document.getElementById('fSoil').value = '';
+      document.getElementById('fTips').value = '';
+      document.getElementById('deleteWrap').classList.add('hidden');
+      plantModal.classList.remove('hidden');
+      plantModal.classList.add('flex');
+    }
+
+    window.openEditModal = function(id) {
+      const p = plants.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('plantModalTitle').textContent = 'Edit Plant';
+      document.getElementById('editPlantId').value = p.id;
+      document.getElementById('fName').value = p.name;
+      document.getElementById('fEmoji').value = p.emoji;
+      document.getElementById('fInterval').value = p.interval;
+      document.getElementById('fCategory').value = p.category || '';
+      document.getElementById('fSun').value = p.sun;
+      document.getElementById('fSoil').value = p.soil;
+      document.getElementById('fTips').value = p.tips;
+      document.getElementById('deleteWrap').classList.remove('hidden');
+      document.getElementById('deletePlantBtn').classList.remove('hidden');
+      document.getElementById('confirmDeleteWrap').classList.add('hidden');
+      plantModal.classList.remove('hidden');
+      plantModal.classList.add('flex');
+    };
+
+    function closePlantModal() {
+      plantModal.classList.add('hidden');
+      plantModal.classList.remove('flex');
+    }
+
+    document.getElementById('addPlantBtnMonitor').addEventListener('click', openAddModal);
+    document.getElementById('addPlantBtnGuide').addEventListener('click', openAddModal);
+    document.getElementById('closePlantModal').addEventListener('click', closePlantModal);
+    document.getElementById('cancelPlantBtn').addEventListener('click', closePlantModal);
+
+    document.getElementById('deletePlantBtn').addEventListener('click', () => {
+      document.getElementById('deletePlantBtn').classList.add('hidden');
+      document.getElementById('confirmDeleteWrap').classList.remove('hidden');
+      document.getElementById('confirmDeleteWrap').classList.add('inline-flex');
+    });
+    document.getElementById('confirmDeleteNo').addEventListener('click', () => {
+      document.getElementById('deletePlantBtn').classList.remove('hidden');
+      document.getElementById('confirmDeleteWrap').classList.add('hidden');
+      document.getElementById('confirmDeleteWrap').classList.remove('inline-flex');
+    });
+    document.getElementById('confirmDeleteYes').addEventListener('click', () => {
+      const id = document.getElementById('editPlantId').value;
+      plants = plants.filter(p => p.id !== id);
+      savePlants();
+      closePlantModal();
+      renderAll();
+    });
+
+    document.getElementById('plantForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editPlantId').value;
+      const data = {
+        name: document.getElementById('fName').value.trim(),
+        emoji: document.getElementById('fEmoji').value.trim() || '🌱',
+        interval: parseInt(document.getElementById('fInterval').value, 10) || 2,
+        category: document.getElementById('fCategory').value.trim() || 'Plant',
+        sun: document.getElementById('fSun').value.trim(),
+        soil: document.getElementById('fSoil').value.trim(),
+        tips: document.getElementById('fTips').value.trim()
+      };
+
+      if (id) {
+        const idx = plants.findIndex(p => p.id === id);
+        if (idx !== -1) plants[idx] = { ...plants[idx], ...data };
+      } else {
+        plants.push({ id: 'p_' + Date.now(), ...data, lastWatered: Date.now() });
+      }
+      savePlants();
+      closePlantModal();
+      renderAll();
+    });
+
+    // Quiz Engine
+    let qIdx = 0;
+    let score = 0;
+    function renderQuiz() {
+      const q = quizQuestions[qIdx];
+      document.getElementById('quizScore').textContent = `Score: ${score} / ${quizQuestions.length}`;
+      document.getElementById('quizProgress').textContent = `Question ${qIdx + 1} of ${quizQuestions.length}`;
+      document.getElementById('quizQuestion').textContent = q.q;
+      const feedback = document.getElementById('quizFeedback');
+      feedback.classList.add('hidden');
+      document.getElementById('quizNextBtn').classList.add('hidden');
+      document.getElementById('quizRestartBtn').classList.add('hidden');
+
+      document.getElementById('quizOptions').innerHTML = q.options.map((opt, i) => `
+        <button onclick="answerQuiz(${i})" class="quiz-opt text-left px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-sm font-medium transition">
+          ${opt}
+        </button>
+      `).join('');
+    }
+
+    window.answerQuiz = function(choice) {
+      const q = quizQuestions[qIdx];
+      document.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+      const feedback = document.getElementById('quizFeedback');
+      feedback.classList.remove('hidden');
+      if (choice === q.a) {
+        score++;
+        feedback.className = 'rounded-xl p-3 text-sm bg-emerald-100 text-emerald-900';
+        feedback.textContent = `✅ Correct! ${q.exp}`;
+      } else {
+        feedback.className = 'rounded-xl p-3 text-sm bg-red-100 text-red-900';
+        feedback.textContent = `❌ Not quite — the answer is ${q.options[q.a]}. ${q.exp}`;
+      }
+      document.getElementById('quizScore').textContent = `Score: ${score} / ${quizQuestions.length}`;
+      if (qIdx < quizQuestions.length - 1) {
+        document.getElementById('quizNextBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('quizRestartBtn').classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('quizNextBtn').addEventListener('click', () => {
+      qIdx++;
+      renderQuiz();
+    });
+    document.getElementById('quizRestartBtn').addEventListener('click', () => {
+      qIdx = 0;
+      score = 0;
+      renderQuiz();
+    });
+
+    // Initial render
+    renderAll();
+    renderQuiz();
+  </script>
+</body>
+</html>
